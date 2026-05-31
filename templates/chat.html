@@ -11,40 +11,46 @@
   <!-- ── Header ── -->
   <header class="header">
     <div class="header-inner">
-      <div class="header-logo">
-        <span class="cross-icon">✚</span>
+
+      <div class="header-left">
+        <!-- Animated online indicator -->
+        <div class="pulse-wrap">
+          <div class="pulse-ring"></div>
+          <div class="pulse-dot"></div>
+        </div>
+
+        <!-- Logo -->
+        <div class="header-logo">
+          <span class="cross-icon">✚</span>
+        </div>
+
+        <div class="header-text">
+          <span class="header-title">MediBot</span>
+          <span class="header-sub">Powered by Llama 3.2 + FAISS</span>
+        </div>
       </div>
-      <div class="header-text">
-        <span class="header-title">MediBot</span>
-        <span class="header-sub">Powered by Llama 3.2 + FAISS</span>
+
+      <!-- Right: AI status badge -->
+      <div class="ai-badge">
+        <span class="glow-dot"></span>
+        AI Online
       </div>
+
     </div>
   </header>
 
-  <!-- ── Disclaimer ── -->
+  <!-- ── Disclaimer banner ── -->
   <div class="disclaimer">
-    ⚕ For informational purposes only. Always consult a qualified healthcare professional.
+    <span>⚠</span>
+    For informational purposes only. Always consult a qualified healthcare professional for personal medical decisions.
   </div>
 
   <!-- ── Chat card ── -->
   <main class="chat-wrapper">
     <div class="chat-card">
 
-      <!-- Messages -->
-      <div class="chat-window" id="chat-window">
-
-        <!-- Initial bot greeting -->
-        <div class="message-row bot-row">
-          <div class="avatar bot-avatar" title="MediBot">🤖</div>
-          <div class="bubble bot-bubble">
-            Hello! I'm <strong>MediBot</strong>, your medical information assistant.<br />
-            Ask me about symptoms, conditions, medications, or treatments — and I'll answer
-            based on my medical knowledge base. I always recommend speaking with a doctor
-            for personal health decisions.
-          </div>
-        </div>
-
-      </div>
+      <!-- Messages (populated by JS on load) -->
+      <div class="chat-window" id="chat-window"></div>
 
       <!-- Input bar -->
       <div class="input-bar">
@@ -55,7 +61,12 @@
           placeholder="Ask a medical question…"
           autocomplete="off"
         />
-        <button id="send-btn" class="send-btn" onclick="sendMessage()">
+        <button id="send-btn" class="send-btn" onclick="sendMessage()" title="Send">
+          <!-- Paper-plane send icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+          <!-- kept for backward-compat; hidden via CSS -->
           <span class="send-label">Send</span>
           <span class="send-icon">➤</span>
         </button>
@@ -69,20 +80,62 @@
     const inputEl    = document.getElementById("user-input");
     const sendBtn    = document.getElementById("send-btn");
 
+    /* ── Helpers ── */
     function scrollBottom() {
       chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: "smooth" });
     }
 
-    /* Append a message row and return the bubble element */
+    function getTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    /* Parse specialty prefix from bot messages, e.g. "[Neurology Specialist]\ntext" */
+    const SPECIALTY_MAP = {
+      "neurology specialist":     { cls: "badge-neurology",     label: "Neurology Specialist"     },
+      "cardiology specialist":    { cls: "badge-cardiology",    label: "Cardiology Specialist"     },
+      "endocrinology specialist": { cls: "badge-endocrinology", label: "Endocrinology Specialist"  },
+      "general medicine specialist": { cls: "badge-general",   label: "General Medicine Specialist" },
+    };
+
+    function parseSpecialty(text) {
+      const match = text.match(/^\[([^\]]+)\]\n([\s\S]*)$/);
+      if (!match) return { badge: null, body: text };
+      const spec = SPECIALTY_MAP[match[1].toLowerCase()];
+      if (!spec) return { badge: null, body: text };
+      return { badge: spec, body: match[2].trim() };
+    }
+
+    /* ── Append a message row; returns the bubble element ── */
     function appendMessage(text, role, isHTML = false) {
       const row = document.createElement("div");
       row.className = `message-row ${role === "user" ? "user-row" : "bot-row"}`;
 
-      const avatar = document.createElement("div");
-      avatar.className = `avatar ${role === "user" ? "user-avatar" : "bot-avatar"}`;
-      avatar.textContent = role === "user" ? "👤" : "🤖";
-      avatar.title = role === "user" ? "You" : "MediBot";
+      /* Bot avatar */
+      if (role === "bot") {
+        const avatar = document.createElement("div");
+        avatar.className = "avatar bot-avatar";
+        avatar.textContent = "✚";
+        avatar.title = "MediBot";
+        row.appendChild(avatar);
+      }
 
+      /* Content wrapper (badge + bubble + timestamp) */
+      const content = document.createElement("div");
+      content.className = `msg-content ${role === "user" ? "user-content" : "bot-content"}`;
+
+      /* Specialty badge — bot only, plain-text messages only */
+      if (role === "bot" && !isHTML) {
+        const parsed = parseSpecialty(text);
+        if (parsed.badge) {
+          const badge = document.createElement("span");
+          badge.className = `specialty-badge ${parsed.badge.cls}`;
+          badge.textContent = parsed.badge.label;
+          content.appendChild(badge);
+          text = parsed.body;
+        }
+      }
+
+      /* Bubble */
       const bubble = document.createElement("div");
       bubble.className = `bubble ${role === "user" ? "user-bubble" : "bot-bubble"}`;
       if (isHTML) {
@@ -90,21 +143,21 @@
       } else {
         bubble.textContent = text;
       }
+      content.appendChild(bubble);
 
-      if (role === "user") {
-        row.appendChild(bubble);
-        row.appendChild(avatar);
-      } else {
-        row.appendChild(avatar);
-        row.appendChild(bubble);
-      }
+      /* Timestamp */
+      const ts = document.createElement("span");
+      ts.className = "timestamp";
+      ts.textContent = getTime();
+      content.appendChild(ts);
 
+      row.appendChild(content);
       chatWindow.appendChild(row);
       scrollBottom();
       return bubble;
     }
 
-    /* Typing indicator */
+    /* ── Typing indicator ── */
     function showTyping() {
       const row = document.createElement("div");
       row.className = "message-row bot-row";
@@ -112,14 +165,18 @@
 
       const avatar = document.createElement("div");
       avatar.className = "avatar bot-avatar";
-      avatar.textContent = "🤖";
+      avatar.textContent = "✚";
+
+      const content = document.createElement("div");
+      content.className = "msg-content bot-content";
 
       const bubble = document.createElement("div");
       bubble.className = "bubble bot-bubble typing-bubble";
       bubble.innerHTML = `<span class="dot"></span><span class="dot"></span><span class="dot"></span>`;
 
+      content.appendChild(bubble);
       row.appendChild(avatar);
-      row.appendChild(bubble);
+      row.appendChild(content);
       chatWindow.appendChild(row);
       scrollBottom();
     }
@@ -129,12 +186,13 @@
       if (el) el.remove();
     }
 
-    /* Lock / unlock input */
+    /* ── Lock / unlock input while waiting ── */
     function setLocked(locked) {
       inputEl.disabled = locked;
       sendBtn.disabled = locked;
     }
 
+    /* ── Send message ── */
     async function sendMessage() {
       const text = inputEl.value.trim();
       if (!text) return;
@@ -149,7 +207,7 @@
         const form = new FormData();
         form.append("msg", text);
 
-        const res  = await fetch("/get", { method: "POST", body: form });
+        const res    = await fetch("/get", { method: "POST", body: form });
         const answer = await res.text();
 
         hideTyping();
@@ -163,12 +221,22 @@
       }
     }
 
+    /* Enter to send (Shift+Enter = no-op passthrough) */
     inputEl.addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
       }
     });
+
+    /* ── Welcome message on load ── */
+    appendMessage(
+      "Hello! I'm <strong>MediBot</strong>, your AI medical assistant powered by " +
+      "Llama 3.2 and a FAISS knowledge base of 4,500+ medical pages. " +
+      "Ask me about symptoms, conditions, or treatments.",
+      "bot",
+      true   /* isHTML — allows the <strong> tag */
+    );
   </script>
 </body>
 </html>
