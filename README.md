@@ -1,6 +1,6 @@
-# MediBot — End-to-End Medical Chatbot (RAG + Ollama + FAISS)
+# MediBot — End-to-End Medical Chatbot (RAG + Groq + FAISS)
 
-A fully local, privacy-first medical chatbot powered by Retrieval-Augmented Generation (RAG). It runs entirely on your machine — no API keys, no cloud costs.
+A medical chatbot powered by Retrieval-Augmented Generation (RAG). Retrieval and embeddings run locally; the LLM runs in the cloud via the free Groq API.
 
 ---
 
@@ -20,14 +20,14 @@ User Question
  LangChain RAG Chain
      │
      ▼
- ChatOllama (llama3.2)  ──── runs locally via Ollama
+ ChatGroq (llama-3.3-70b-versatile)  ──── cloud inference via Groq API
      │
      ▼
  Answer → Browser UI
 ```
 
 **Stack:**
-- **LLM:** Ollama (`llama3.2`) — runs fully locally
+- **LLM:** Groq (`llama-3.3-70b-versatile`) — cloud-hosted, free tier
 - **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2` via HuggingFace
 - **Vector Store:** FAISS (CPU) — saved/loaded from disk
 - **Framework:** LangChain + Flask
@@ -40,7 +40,7 @@ User Question
 | Tool | Version | Notes |
 |------|---------|-------|
 | Python | 3.10+ | |
-| [Ollama](https://ollama.com) | Latest | Must be running locally |
+| [Groq API key](https://console.groq.com/keys) | — | Free to create |
 | Docker | Latest | Optional — for containerized run |
 
 ---
@@ -81,15 +81,9 @@ copy .env.example .env   # Windows
 cp .env.example .env     # macOS/Linux
 ```
 
-Edit `.env` if needed (defaults work out of the box).
+### 5. Set your Groq API key
 
-### 5. Pull the Ollama model
-
-```bash
-ollama pull llama3.2
-```
-
-Make sure Ollama is running (`ollama serve` or start the Ollama desktop app).
+Edit `.env` and set `GROQ_API_KEY` to a key from [console.groq.com/keys](https://console.groq.com/keys).
 
 ---
 
@@ -126,11 +120,9 @@ Open your browser at **http://localhost:8080**
 # Build
 docker build -t medibot .
 
-# Run (Ollama must be accessible from the container)
+# Run
 docker run -p 8080:8080 --env-file .env medibot
 ```
-
-> On Windows/macOS with Docker Desktop, set `OLLAMA_BASE_URL=http://host.docker.internal:11434` in your `.env`.
 
 ---
 
