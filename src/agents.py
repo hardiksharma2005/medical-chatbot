@@ -1,4 +1,4 @@
-from langchain_ollama import OllamaLLM
+from langchain_groq import ChatGroq
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -27,9 +27,9 @@ vectorstore = FAISS.load_local(
 )
 retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
 
-llm = OllamaLLM(
-    model=os.getenv("MODEL_NAME", "llama3.2"),
-    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+llm = ChatGroq(
+    model=os.getenv("MODEL_NAME", "llama-3.2-90b-text-preview"),
+    groq_api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.4,
 )
 

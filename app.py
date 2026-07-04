@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request
 from langchain_community.vectorstores import FAISS
-from langchain_ollama import OllamaLLM
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
@@ -25,10 +25,10 @@ vectorstore = FAISS.load_local(
 
 retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
 
-print("[startup] Connecting to Ollama...")
-llm = OllamaLLM(
-    model=os.getenv("MODEL_NAME", "llama3.2"),
-    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+print("[startup] Connecting to Groq...")
+llm = ChatGroq(
+    model=os.getenv("MODEL_NAME", "llama-3.2-90b-text-preview"),
+    groq_api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.4,
 )
 
